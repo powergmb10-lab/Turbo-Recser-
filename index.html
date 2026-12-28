@@ -1,191 +1,73 @@
-i<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Jungle Run — Open World</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:Arial,sans-serif}
-#game{display:block;width:100%;height:100%;touch-action:none}
-#hud{position:fixed;top:12px;left:12px;color:white;background:#07131dcc;padding:10px 13px;border:1px solid #ffffff30;border-radius:10px;font-size:13px;line-height:1.5;pointer-events:none}
-#help{position:fixed;right:12px;top:12px;color:white;background:#07131dcc;padding:9px 12px;border-radius:10px;font-size:12px;max-width:190px;pointer-events:none}
-#controls{position:fixed;inset:auto 0 18px 0;display:flex;justify-content:space-between;align-items:end;padding:0 18px;pointer-events:none}
-.pad{display:grid;grid-template-columns:54px 54px 54px;grid-template-rows:54px 54px 54px;gap:4px;pointer-events:auto}
-.ctrl{border:1px solid #ffffff70;background:#12283dcc;color:white;border-radius:13px;font-size:20px;touch-action:none}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#18242b;font-family:Arial,sans-serif}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;top:10px;left:10px;z-index:2;color:#fff;background:#07131dcc;border:1px solid #ffffff40;border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.45;pointer-events:none;max-width:58%}
+#help{position:fixed;right:10px;top:10px;z-index:2;color:#fff;background:#07131dcc;border-radius:10px;padding:9px;font-size:11px;line-height:1.4;max-width:37%;pointer-events:none}
+#controls{position:fixed;z-index:3;left:0;right:0;bottom:15px;display:flex;justify-content:space-between;align-items:end;padding:0 15px;pointer-events:none}
+.pad{display:grid;grid-template-columns:52px 52px 52px;grid-template-rows:52px 52px;gap:5px;pointer-events:auto}
+button{background:#12283ddd;color:white;border:1px solid #ffffff80;border-radius:13px;font-size:20px;touch-action:none}
 #up{grid-column:2}#left{grid-column:1;grid-row:2}#down{grid-column:2;grid-row:2}#right{grid-column:3;grid-row:2}
-.actions{display:flex;gap:10px;pointer-events:auto;align-items:end}
-.actions .ctrl{width:66px;height:66px;font-size:12px;font-weight:bold}
-#message{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:white;background:#07131dcc;padding:14px 18px;border-radius:12px;text-align:center;pointer-events:none;display:none}
-@media(min-width:800px){#controls{opacity:.55}.pad{transform:scale(.85);transform-origin:bottom left}.actions .ctrl{width:58px;height:58px}}
+.actions{display:flex;gap:8px;pointer-events:auto}.actions button{width:65px;height:62px;font-size:12px;font-weight:bold}
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
-<div id="hud"><b>JUNGLE RUN: OPEN WORLD 2.0</b><br><span id="mode">Mode: Walking</span><br><span id="speed">Explore the city</span><br><span id="mission">Mission: Find a car</span></div>
-<div id="help">WASD / Arrows: move<br>Shift: run · E: enter/exit nearest car<br>Find a parked car and press ENTER CAR.<br>Mobile: use touch controls</div>
-<div id="controls">
- <div class="pad">
-  <button class="ctrl" id="up">▲</button><button class="ctrl" id="left">◀</button>
-  <button class="ctrl" id="down">▼</button><button class="ctrl" id="right">▶</button>
- </div>
- <div class="actions"><button class="ctrl" id="enter">ENTER<br>CAR</button><button class="ctrl" id="run">RUN</button></div>
-</div>
-<div id="message">Welcome to Jungle Run!<br>Explore the city and find the car.</div>
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-
-const canvas=document.querySelector('#game');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.15;
-
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9bc7df);
-scene.fog=new THREE.Fog(0x9bc7df,65,190);
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,400);
-scene.add(new THREE.HemisphereLight(0xd9efff,0x526044,2.0));
-const sun=new THREE.DirectionalLight(0xfff1d6,3.0);
-sun.position.set(-35,65,25);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;
-scene.add(sun);
-
-const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,260),mat(0x647a57));
-ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
-
-// City roads and sidewalks
-function box(w,h,d,x,y,z,material,shadow=true){
- const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);
- m.castShadow=shadow;m.receiveShadow=true;scene.add(m);return m;
-}
-box(18,.08,240,0,.05,0,mat(0x343b42),false);
-box(240,.08,18,0,.06,0,mat(0x343b42),false);
-for(let i=-110;i<=110;i+=12){
- box(.16,.03,1.8,i,.12,0,mat(0xf3e6b0),false);
- box(1.8,.03,.16,0,.13,i,mat(0xf3e6b0),false);
-}
-const buildingColors=[0x9a8874,0x778b94,0xc0ad91,0x727c78,0xb4a08c,0x777b88,0xd0c4ad];
-for(let x=-90;x<=90;x+=24) for(let z=-90;z<=90;z+=24){
- if(Math.abs(x)<17||Math.abs(z)<17) continue;
- const w=12+Math.random()*5,d=12+Math.random()*5,h=8+Math.random()*28;
- const b=box(w,h,d,x,h/2,z,mat(buildingColors[Math.floor(Math.random()*buildingColors.length)]));
- // windows
- const winmat=new THREE.MeshStandardMaterial({color:0x9fd5e8,metalness:.25,roughness:.25,emissive:0x152c38});
- for(let yy=3;yy<h-1;yy+=3.2) for(let xx=-w/2+1.5;xx<w/2-1;xx+=2.7){
-   const win=new THREE.Mesh(new THREE.BoxGeometry(1.15,1.45,.08),winmat);
-   win.position.set(x+xx,yy,z+d/2+.05);scene.add(win);
- }
-}
-// trees and street props
-for(let i=0;i<65;i++){
- const x=(Math.random()-.5)*210,z=(Math.random()-.5)*210;
- if(Math.abs(x)<13||Math.abs(z)<13)continue;
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,2.2,7),mat(0x65452d));trunk.position.set(x,1.1,z);trunk.castShadow=true;scene.add(trunk);
- const crown=new THREE.Mesh(new THREE.SphereGeometry(1.6,9,7),mat(0x326b3c));crown.position.set(x,3,z);crown.castShadow=true;scene.add(crown);
-}
-// player
-const player=new THREE.Group();scene.add(player);
-const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,4,8),mat(0x245fba));body.position.y=1.25;body.castShadow=true;player.add(body);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),mat(0xc88f68));head.position.y=2.15;head.castShadow=true;player.add(head);
-const legs=[];
-for(const x of [-.22,.22]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.22,.7,.25),mat(0x252d3a));leg.position.set(x,.42,0);leg.castShadow=true;player.add(leg);legs.push(leg)}
-player.position.set(2,0,4);
-
-// car
-const cars=[];\nfunction makeCar(x,z,color,angle=0){\n const car=new THREE.Group();scene.add(car);
-const carBody=new THREE.Mesh(new THREE.BoxGeometry(2.2,.7,4),mat(color,.35));carBody.position.y=.85;carBody.castShadow=true;car.add(carBody);
-const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.7,.8,1.8),mat(0x283d4b,.25));cabin.position.set(0,1.55,-.25);cabin.castShadow=true;car.add(cabin);
-for(const x of [-1,1])for(const z of [-1.3,1.3]){
- const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.28,16),mat(0x17191b));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.48,z);wheel.castShadow=true;car.add(wheel);
-}
-car.position.set(x,0,z);car.rotation.y=angle;cars.push(car);return car;\n}\nconst car=makeCar(7,4,0xc52d27,Math.PI);\nmakeCar(-8,5,0x2469c8,Math.PI/2);\nmakeCar(5,-9,0xe5b52d,0);\nmakeCar(-7,-10,0xeeeeee,Math.PI);
-
-// simple lamp posts
-for(let i=-96;i<=96;i+=24){
- for(const z of [-11,11]){
-  box(.18,5,.18,i,2.5,z,mat(0x30383d));
-  box(1.4,.12,.12,i+.55,4.9,z,mat(0x30383d));
- }
-}
-
-const keys={};let mobile={x:0,z:0};let running=false,inCar=false,velocity=0;let activeCar=null;let missionDone=false;
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')toggleCar();if(e.key==='Shift')running=true;});
-addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.key==='Shift')running=false;});
-function bind(id,axis,val){const el=document.getElementById(id);const on=ev=>{ev.preventDefault();mobile[axis]=val};const off=ev=>{ev.preventDefault();if(mobile[axis]===val)mobile[axis]=0};el.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,off));}
+<div id="hud"><b>JUNGLE RUN: OPEN WORLD</b><br><span id="mode">Mode: Walking</span><br><span id="status">Explore the city</span><br><span id="mission">Mission: Find a car</span></div>
+<div id="help">WASD / arrows: move<br>Shift: run<br>E: enter / exit car<br>Touch buttons below</div>
+<div id="controls"><div class="pad"><button id="up">▲</button><button id="left">◀</button><button id="down">▼</button><button id="right">▶</button></div><div class="actions"><button id="enter">ENTER<br>CAR</button><button id="run">RUN</button></div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=0,H=0,dpr=1;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+const player={x:0,z:0,angle:0};
+const cars=[
+{x:5,z:2,a:0,c:'#d63c32',speed:0},
+{x:-7,z:5,a:0.3,c:'#2674c8',speed:0},
+{x:4,z:-8,a:-.4,c:'#e5b62c',speed:0},
+{x:-8,z:-8,a:0,c:'#e7e9ed',speed:0}
+];
+const traffic=[{x:-22,z:-3,a:0,c:'#328a62',v:2.2},{x:22,z:3,a:Math.PI,v:2.5},{x:3,z:-22,a:Math.PI/2,c:'#d0a52b',v:1.8}];
+let active=null,run=false,keys={},touch={x:0,z:0},mission=false;
+function bind(id,axis,val){let el=document.getElementById(id);const down=e=>{e.preventDefault();touch[axis]=val};const up=e=>{e.preventDefault();if(touch[axis]===val)touch[axis]=0};el.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,up))}
 bind('up','z',-1);bind('down','z',1);bind('left','x',-1);bind('right','x',1);
-document.querySelector('#run').addEventListener('pointerdown',()=>running=true);
-['pointerup','pointerleave','pointercancel'].forEach(t=>document.querySelector('#run').addEventListener(t,()=>running=false));
-document.querySelector('#enter').addEventListener('click',toggleCar);
-function toggleCar(){
- if(inCar){
-   inCar=false;player.visible=true;
-   player.position.copy(activeCar.position).add(new THREE.Vector3(2,0,0));
-   activeCar=null;velocity=0;
-   document.querySelector('#mode').textContent='Mode: Walking';
-   document.querySelector('#mission').textContent='Mission: Explore the city';
-   return;
- }
- let nearest=null,best=5;
- for(const candidate of cars){const d=player.position.distanceTo(candidate.position);if(d<best){best=d;nearest=candidate;}}
- if(nearest){
-   activeCar=nearest;inCar=true;player.visible=false;velocity=0;
-   document.querySelector('#mode').textContent='Mode: Driving';
-   if(!missionDone){missionDone=true;document.querySelector('#mission').textContent='Mission complete: First car found!';}
- } else {
-   document.querySelector('#mission').textContent='Come closer to a parked car';
- }
-}
-
-// Moving city traffic: simple autonomous cars that cruise along the main roads.
-const traffic=[];
-function makeTrafficCar(x,z,color,speed,axis){
- const g=new THREE.Group();scene.add(g);
- const shell=new THREE.Mesh(new THREE.BoxGeometry(1.8,.65,3.3),mat(color,.4));shell.position.y=.72;shell.castShadow=true;g.add(shell);
- const glass=new THREE.Mesh(new THREE.BoxGeometry(1.4,.55,1.35),mat(0x263c49,.25));glass.position.set(0,1.28,-.15);g.add(glass);
- g.position.set(x,0,z);traffic.push({g,speed,axis,origin:axis==='x'?x:z});return g;
-}
-makeTrafficCar(-70,-3,0x35a56b,7,'x');
-makeTrafficCar(68,3,0xd1d1d1,-8,'x');
-makeTrafficCar(3,-70,0xdaa52b,6,'z');
-// Police patrol car with flashing roof lights, moving along a side street.
-const police=makeTrafficCar(-75,8,0x202b42,5,'x');
-const redLight=new THREE.Mesh(new THREE.BoxGeometry(.45,.13,.25),new THREE.MeshBasicMaterial({color:0xff2020}));
-const blueLight=new THREE.Mesh(new THREE.BoxGeometry(.45,.13,.25),new THREE.MeshBasicMaterial({color:0x208bff}));
-redLight.position.set(-.28,1.48,0);blueLight.position.set(.28,1.48,0);police.add(redLight,blueLight);
-\nconst clock=new THREE.Clock();
-const forward=new THREE.Vector3();
-function update(dt){
- let x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+mobile.x;
- let z=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+mobile.z;
- const len=Math.hypot(x,z);if(len>1){x/=len;z/=len}
- const target=inCar?activeCar:player;
- if(inCar){
-   if(len){velocity=Math.min(velocity+dt*18, running?23:15);activeCar.rotation.y=Math.atan2(x,-z);activeCar.position.x+=Math.sin(activeCar.rotation.y)*velocity*dt;activeCar.position.z+=Math.cos(activeCar.rotation.y)*velocity*dt;}
-   else velocity=Math.max(0,velocity-dt*10);
-   document.querySelector('#speed').textContent='Speed: '+Math.round(velocity*5)+' km/h';
- }else{
-   const speed=running?10:5;
-   if(len){player.position.x+=x*speed*dt;player.position.z+=z*speed*dt;player.rotation.y=Math.atan2(x,z);legs.forEach((l,i)=>l.rotation.x=Math.sin(clock.elapsedTime*12+i*Math.PI)*.55);}
-   document.querySelector('#speed').textContent=running?'Running':'Explore the city';
- }
- target.position.x=THREE.MathUtils.clamp(target.position.x,-118,118);
- target.position.z=THREE.MathUtils.clamp(target.position.z,-118,118);
-}
-function animate(){
- requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);
- const focus=inCar?car.position:player.position;
- const angle=(inCar?car.rotation.y:player.rotation.y);
- const desired=new THREE.Vector3(focus.x+Math.sin(angle)*-8,focus.y+5.5,focus.z+Math.cos(angle)*-8);
- camera.position.lerp(desired,.09);camera.lookAt(focus.x,focus.y+1.2,focus.z);
- renderer.render(scene,camera);
-}
-animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-document.querySelector('#message').style.display='block';setTimeout(()=>document.querySelector('#message').style.display='none',4200);
+document.getElementById('run').addEventListener('pointerdown',()=>run=true);
+['pointerup','pointercancel','pointerleave'].forEach(t=>document.getElementById('run').addEventListener(t,()=>run=false));
+document.getElementById('enter').addEventListener('click',toggleCar);
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')toggleCar();if(e.key==='Shift')run=true});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.key==='Shift')run=false});
+function toggleCar(){if(active){player.x=active.x+1.8;player.z=active.z;active=null;document.getElementById('mode').textContent='Mode: Walking';return}
+let best=4.5,found=null;for(const c of cars){let d=Math.hypot(c.x-player.x,c.z-player.z);if(d<best){best=d;found=c}}
+if(found){active=found;mission=true;document.getElementById('mode').textContent='Mode: Driving';document.getElementById('mission').textContent='Mission: First car found!'}else document.getElementById('mission').textContent='Come closer to a parked car'}
+function project(x,z){const scale=Math.min(W,H)*.035;return {x:W/2+(x-z)*scale*.72,y:H*.51+(x+z)*scale*.34, s:scale}}
+function poly(points,fill){ctx.fillStyle=fill;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fill()}
+function drawBuilding(x,z,w,d,h,color){let p=project(x,z),s=p.s,ww=w*s*.72,dd=d*s*.72,hh=h*s*.65;let top={x:p.x,y:p.y-hh*.25};let a={x:p.x-ww/2,y:p.y},b={x:p.x,y:p.y+dd*.25},c={x:p.x+ww/2,y:p.y};poly([{x:a.x,y:a.y},{x:b.x,y:b.y},{x:b.x,y:b.y-hh},{x:a.x,y:a.y-hh}],shade(color,-22));poly([{x:b.x,y:b.y},{x:c.x,y:c.y},{x:c.x,y:c.y-hh},{x:b.x,y:b.y-hh}],shade(color,-40));poly([{x:a.x,y:a.y-hh},{x:b.x,y:b.y-hh},{x:c.x,y:c.y-hh},{x:p.x,y:p.y-hh-dd*.18}],color);
+for(let yy=0;yy<3;yy++)for(let xx=0;xx<2;xx++){ctx.fillStyle='#9bd4e5';ctx.fillRect(a.x+ww*.12+xx*ww*.28,a.y-hh*.82+yy*hh*.22,Math.max(3,ww*.13),Math.max(3,hh*.09))}}
+function shade(hex,amt){let n=parseInt(hex.slice(1),16),r=Math.max(0,Math.min(255,(n>>16)+amt)),g=Math.max(0,Math.min(255,((n>>8)&255)+amt)),b=Math.max(0,Math.min(255,(n&255)+amt));return `rgb(${r},${g},${b})`}
+function drawRoad(){ctx.fillStyle='#506b50';ctx.fillRect(0,0,W,H);let p=project(0,0),s=p.s;
+poly([{x:p.x-150*s,y:p.y-150*s*.34},{x:p.x+150*s,y:p.y+150*s*.34},{x:p.x+150*s,y:p.y+150*s*.34+18},{x:p.x-150*s,y:p.y-150*s*.34+18}],'#333b42');
+poly([{x:p.x+150*s,y:p.y-150*s*.34},{x:p.x-150*s,y:p.y+150*s*.34},{x:p.x-150*s,y:p.y+150*s*.34+18},{x:p.x+150*s,y:p.y-150*s*.34+18}],'#333b42');
+ctx.strokeStyle='#e6d9a5';ctx.lineWidth=2;ctx.setLineDash([12,12]);ctx.beginPath();ctx.moveTo(p.x-100*s,p.y-100*s*.34);ctx.lineTo(p.x+100*s,p.y+100*s*.34);ctx.moveTo(p.x+100*s,p.y-100*s*.34);ctx.lineTo(p.x-100*s,p.y+100*s*.34);ctx.stroke();ctx.setLineDash([])}
+function drawCar(c){let p=project(c.x,c.z),s=p.s;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(c.a);ctx.fillStyle='#111';ctx.fillRect(-s*.8,-s*.28,s*1.6,s*.65);ctx.fillStyle=c.c;ctx.fillRect(-s*.72,-s*.42,s*1.44,s*.72);ctx.fillStyle='#233d4a';ctx.fillRect(-s*.38,-s*.32,s*.76,s*.52);ctx.fillStyle='#eee';ctx.fillRect(-s*.68,-s*.39,s*.18,s*.1);ctx.restore()}
+function drawPerson(){let p=project(player.x,player.z),s=p.s;ctx.fillStyle='#16202a';ctx.beginPath();ctx.ellipse(p.x,p.y+5,s*.32,s*.17,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#2469c5';ctx.fillRect(p.x-s*.22,p.y-s*.75,s*.44,s*.7);ctx.fillStyle='#c98e68';ctx.beginPath();ctx.arc(p.x,p.y-s*.92,s*.2,0,Math.PI*2);ctx.fill()}
+let last=0;
+function frame(t){let dt=Math.min((t-last)/1000||0,.04);last=t;let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+touch.x,dz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+touch.z;let l=Math.hypot(dx,dz);if(l>1){dx/=l;dz/=l}
+if(active){if(l){active.a=Math.atan2(dx,-dz);active.x+=dx*(run?13:8)*dt;active.z+=dz*(run?13:8)*dt}document.getElementById('status').textContent='Driving'}else{if(l){player.x+=dx*(run?9:5)*dt;player.z+=dz*(run?9:5)*dt;player.angle=Math.atan2(dx,dz)}document.getElementById('status').textContent=run?'Running':'Explore the city'}
+for(const c of traffic){c.x+=Math.cos(c.a)*c.v*dt;c.z+=Math.sin(c.a)*c.v*dt;if(Math.abs(c.x)>35)c.x=-Math.sign(c.x)*35;if(Math.abs(c.z)>35)c.z=-Math.sign(c.z)*35}
+ctx.clearRect(0,0,W,H);let sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#8fc2db');sky.addColorStop(.55,'#c3d4c6');sky.addColorStop(1,'#58764e');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+drawRoad();
+for(let z=-8;z<=8;z+=4)for(let x=-8;x<=8;x+=4){if(Math.abs(x)<2&&Math.abs(z)<2)continue;let wx=x*3-player.x*.35,wz=z*3-player.z*.35;drawBuilding(wx,wz,2.3,2.3,3+((Math.abs(x*7+z*3)%5)),['#a58d76','#788d99','#c3ad8e','#7b817d','#b9a18b'][Math.abs(x+z)%5])}
+cars.forEach(drawCar);traffic.forEach(drawCar);if(!active)drawPerson();
+if(active){let p=project(active.x,active.z);ctx.fillStyle='#fff';ctx.font='bold 12px Arial';ctx.fillText('YOU ARE DRIVING',p.x-45,p.y-35)}
+requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+})();
 </script>
 </body></html>
