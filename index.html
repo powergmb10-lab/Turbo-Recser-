@@ -446,8 +446,9 @@ function update(dt){
   t.mesh.userData.wheels.forEach(w=>w.rotation.x+=.1*f);
 
   if(collision(player.position,t.mesh.position)){
-   gameOver();return;
-  }
+   crashEffect();
+   return;
+}
   if(t.mesh.position.z>20){
    scene.remove(t.mesh);traffic.splice(i,1);
   }
